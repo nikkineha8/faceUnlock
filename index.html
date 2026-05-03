@@ -4,31 +4,44 @@
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest"></script>
 </head>
+
 <body>
 
 <h2>Face Unlock</h2>
 
+<button id="startBtn">Start Camera</button>
+
+<br><br>
+
 <video id="webcam" autoplay playsinline width="300"></video>
 
-<p id="result">Click Start to begin</p>
-
-<button onclick="init()">Start Camera</button>
+<p id="result">Waiting...</p>
 
 <script>
 const URL = "https://teachablemachine.withgoogle.com/models/8G6rrA6BT/";
 
 let model, webcam;
 
-async function init() {
-  model = await tmImage.load(URL + "model.json", URL + "metadata.json");
+document.getElementById("startBtn").addEventListener("click", startCamera);
 
-  webcam = new tmImage.Webcam(300, 300, true);
-  await webcam.setup();
-  await webcam.play();
+async function startCamera() {
+  document.getElementById("result").innerText = "Starting camera...";
 
-  document.getElementById("webcam").srcObject = webcam.webcam;
+  try {
+    model = await tmImage.load(URL + "model.json", URL + "metadata.json");
 
-  loop();
+    webcam = new tmImage.Webcam(300, 300, true);
+    await webcam.setup();   // THIS triggers permission
+    await webcam.play();
+
+    document.getElementById("webcam").srcObject = webcam.webcam;
+
+    loop();
+
+  } catch (e) {
+    document.getElementById("result").innerText = "Camera error";
+    console.log(e);
+  }
 }
 
 async function loop() {
@@ -43,10 +56,8 @@ async function loop() {
     }
   }
 
-  document.getElementById("result").innerText =
-    best.className + " (" + (best.probability * 100).toFixed(1) + "%)";
+  document.getElementById("result").innerText = best.className;
 
-  // SEND RESULT TO THUNKABLE
   if (window.ReactNativeWebView) {
     window.ReactNativeWebView.postMessage(best.className);
   }
